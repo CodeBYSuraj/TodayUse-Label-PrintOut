@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <title>TodayUse Label Maker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #eef2f7; display: flex; justify-content: center; padding: 40px; }
+        .form-card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 450px; }
+        h2 { color: #d41414; text-align: center; margin-top: 0; }
+        .input-group { margin-bottom: 12px; }
+        label { display: block; font-weight: 600; margin-bottom: 4px; color: #444; font-size: 14px; }
+        input, textarea { width: 100%; padding: 10px; border: 1px solid #ccd1d9; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+        
+        /* Error state for inputs */
+        input.error, textarea.error { border-color: #d41414; background-color: #fff8f8; }
+
+        button { width: 100%; padding: 14px; background: #d41414; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 10px; }
+        button:hover { background: #b30e0e; }
+        
+        /* Error message style below button */
+        #errorMessage { color: #d41414; font-size: 13px; font-weight: bold; text-align: center; margin-top: 15px; display: none; padding: 10px; border-radius: 5px; background: #fff1f1; border: 1px solid #ffcccc; }
+    </style>
+</head>
+<body>
+
+<div class="form-card">
+    <h2>TodayUse Label</h2>
+    
+    <div class="input-group">
+        <label>Customer Name</label>
+        <input type="text" id="toName" placeholder="Recipient Name" 
+               oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')">
+    </div>
+    
+    <div class="input-group">
+        <label>Full Address</label>
+        <textarea id="toAddress" rows="3" placeholder="House No, Street, Area..."></textarea>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+        <div class="input-group" style="flex: 1;">
+            <label>Pincode</label>
+            <input type="text" id="toPin" placeholder="6 Digits" maxlength="6"
+                   oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+        </div>
+        <div class="input-group" style="flex: 1;">
+            <label>Mobile No.</label>
+            <input type="text" id="toPhone" placeholder="10 Digits" maxlength="10"
+                   oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+        </div>
+    </div>
+
+    <button onclick="generatePDF()">DOWNLOAD LABEL</button>
+    
+    <div id="errorMessage">⚠️ Please fill all details correctly! (Mobile must be 10 digits)</div>
+</div>
+
+<script>
+    function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        
+        const elName = document.getElementById('toName');
+        const elAddr = document.getElementById('toAddress');
+        const elPin = document.getElementById('toPin');
+        const elPhone = document.getElementById('toPhone');
+        const errorMsg = document.getElementById('errorMessage');
+
+        const toN = elName.value.trim();
+        const toA = elAddr.value.trim();
+        const toP = elPin.value.trim();
+        const toPh = elPhone.value.trim();
+
+        // Reset styles and hide error
+        [elName, elAddr, elPin, elPhone].forEach(el => el.classList.remove('error'));
+        errorMsg.style.display = 'none';
+
+        // --- STRICT VALIDATION ---
+        let hasError = false;
+
+        if (toN === "") { elName.classList.add('error'); hasError = true; }
+        if (toA === "") { elAddr.classList.add('error'); hasError = true; }
+        if (toP.length !== 6) { elPin.classList.add('error'); hasError = true; }
+        if (toPh.length !== 10) { elPhone.classList.add('error'); hasError = true; }
+
+        if (hasError) {
+            errorMsg.style.display = 'block';
+            return; 
+        }
+
+        // --- GENERATE PDF ---
+        const doc = new jsPDF('p', 'mm', 'a4');
+        const startX = 15;
+        const startY = 20;
+        const colWidth = 95; 
+
+        // Left Side: TO (Recipient)
+        doc.setFontSize(14);
+        doc.setFont("helvetica", "bold");
+        doc.text("To,", startX, startY);
+        doc.setFontSize(12);
+        doc.text(toN.toUpperCase(), startX, startY + 8);
+        doc.setFontSize(11);
+        const splitAddr = doc.splitTextToSize(toA, 85);
+        doc.text(splitAddr, startX, startY + 14);
+        doc.text("Pincode: " + toP, startX, startY + 35);
+        doc.text("Mob.: " + toPh, startX, startY + 41);
+
+        // Right Side: FROM (Sender)
+        const rightColX = startX + colWidth;
+        doc.setFontSize(14);
+        doc.text("From,", rightColX, startY);
+        doc.setFontSize(12);
+        doc.text("TodayUse", rightColX, startY + 8);
+        doc.setFontSize(10);
+        doc.text("D-63, Old Kondli,", rightColX, startY + 14);
+        doc.text("NEW DELHI - 110096", rightColX, startY + 19);
+        doc.text("Website: www.todayuse.com", rightColX, startY + 24);
+        doc.text("Mob.: 8860086402", rightColX, startY + 29);
+
+        // Footer
+        doc.setFontSize(9);
+        doc.setFont("helvetica", "italic");
+        doc.setTextColor(100);
+        doc.text("Note: Unboxing video required for all damage claims.", startX, startY + 55);
+
+        doc.save(`TodayUse_${toN}.pdf`);
+    }
+</script>
+
+</body>
+</html>
